@@ -48,7 +48,13 @@ export function createApp({ dbPath, uploadDir, production = false, adminPassword
   const remove = db.prepare('DELETE FROM exhibits WHERE id=?');
   const app = express();
   app.disable('x-powered-by');
-  if (production && process.env.PORT && !adminPassword)
+  const readOnly = production && !!process.env.PORT && !process.env.DATA_DIR;
+  if (readOnly) app.use((req, res, next) => {
+    if (req.path === '/admin' || (req.path.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)))
+      return res.status(403).json({ error: '免費展示模式為唯讀，請在本機策展後重新部署。' });
+    next();
+  });
+  if (production && process.env.PORT && !readOnly && !adminPassword)
     throw new Error('Hosted production requires ADMIN_PASSWORD');
   if (adminPassword) {
     const expected = Buffer.from('admin:' + adminPassword);

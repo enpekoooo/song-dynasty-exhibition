@@ -1,0 +1,40 @@
+
+/* Translucent controls remain separate from the artwork and the WebGL canvas. */
+#root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+main > .fixed.top-0 > div, #blocker > div, #detailModal > div {
+  border: 1px solid rgba(255,255,255,.62);
+  background: rgba(239,242,246,.86);
+  color: #26303b;
+  backdrop-filter: blur(28px) saturate(1.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: 0 12px 38px rgba(20,30,45,.18), inset 0 1px 0 rgba(255,255,255,.65);
+  border-radius: 22px;
+}
+#blocker { background: rgba(24,32,43,.22); backdrop-filter: none; }
+#blocker > div > div, #blocker > div > div:first-child {
+  background: transparent;
+  color: #26303b;
+  border-color: rgba(70,85,100,.18);
+}
+#blocker h2, #blocker h3, #blocker h1, #blocker button span,
+#blocker > div > div:first-child h2, #blocker > div > div:first-child button span,
+#currentZoneBadge, main > .fixed.top-0 h1, #modalTitle { color: #243242; }
+#blocker p, #blocker > div > div:first-child button p, #blocker .text-stone-400,
+#blocker > div > div:first-child > div > p, main > .fixed.top-0 p, #modalMeta, #modalDesc { color: #526171; }
+#blocker > div > div:first-child button, #blocker .dir-tab, #dirSearch,
+#blocker > div > div:first-child > div > div:last-child {
+  background: rgba(255,255,255,.54); border: 1px solid rgba(100,115,130,.22); color: #334155;
+}
+#blocker > div > div:first-child button:hover, #blocker .dir-tab:hover { background: rgba(255,255,255,.9); }
+#blocker button span, #blocker .dir-tab { color: #315e9d; }
+#startBtn, #detailModal button, .song-action { background: #1478df; color: white; }
+#startBtn:hover, #detailModal button:hover { background: #0966c4; }
+#detailModal { background: rgba(18,25,35,.48); backdrop-filter: none; }
+#modalImgContainer { background: #e1e5e9; }
+#modalZone { color: #315e9d; border-color: #aac5e4; }
+#detailModal .zoom-tools, #detailModal small { color: #405166; }
+.zoom-tools button { background: rgba(255,255,255,.65); border-color: #a3b3c5; color: #243242; }
+.zoom-tools input { accent-color: #1478df; }
+.zoom-lens { border-color: #fff; }
+#detailModal .zoom-stage img { filter: none; }
+.song-landscape { opacity: .8; border-radius: 12px; }

@@ -1,0 +1,20 @@
+
+        body { margin: 0; overflow: hidden; background-color: #0b0a09; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .font-museum { font-family: 'Cormorant Garamond', 'Noto Serif TC', serif; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        #crosshair {
+            position: fixed; top: 50%; left: 50%; width: 8px; height: 8px;
+            border: 1.5px solid rgba(232, 200, 140, 0.9); border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none; z-index: 20;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
+        }
+        #crosshair.hover-target {
+            transform: translate(-50%, -50%) scale(2.4);
+            background-color: rgba(232, 200, 140, 0.25);
+            border-color: #f5d08a;
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #141312; }
+        ::-webkit-scrollbar-thumb { background: #3f3b37; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c8a464; }
+    

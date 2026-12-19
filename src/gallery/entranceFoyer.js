@@ -41,12 +41,12 @@ export function addEntranceFoyer(THREE, arch, scene, startZ, height, materials, 
   addWall(opening, height - 4.3, .4, 0, (height + 4.3) / 2, startZ);
   const parts = splitNarrative(curation.overviewText, 3);
   const specs = [
-    { x: -half + thickness / 2 + .008, z: centerZ, angle: Math.PI / 2, width: foyerLength - 2 },
+    { x: half - thickness / 2 - .008, z: centerZ, angle: -Math.PI / 2, width: foyerLength - 2 },
     { x: 0, z: backZ - thickness / 2 - .008, angle: Math.PI, width: hallWidth - 2 },
-    { x: half - thickness / 2 - .008, z: centerZ, angle: -Math.PI / 2, width: foyerLength - 2 }
+    { x: -half + thickness / 2 + .008, z: centerZ, angle: Math.PI / 2, width: foyerLength - 2 }
   ];
   specs.forEach((spec, i) => {
-    const face = arch.narrativeFace(curation.overviewTitle, parts[i], spec.width, 4.65, i + 1, 3, '宋代的飲食');
+    const face = arch.narrativeFace(curation.overviewTitle, parts[i], spec.width, 4.9, i + 1, 3, '宋代的飲食', true);
     face.position.set(spec.x, height / 2, spec.z); face.rotation.y = spec.angle;
     face.userData = { isIntroBoard: true, exhibit: { title: curation.overviewTitle, creator: '',
       year: '', zone: '展覽總說', desc: curation.overviewText, img: '' } };

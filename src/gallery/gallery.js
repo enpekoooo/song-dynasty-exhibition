@@ -267,7 +267,7 @@ export function mountGallery(rows, THREE, PointerLockControls, curation = defaul
                 name: zoneCfg.name,
                 startZ: roomStartZ,
                 endZ: roomEndZ,
-                entryZ: zIdx === 0 ? roomStartZ + foyerLength - 2 : roomStartZ - 1.0
+                entryZ: zIdx === 0 ? roomStartZ + 2.5 : roomStartZ - 1.0
             });
 
             // 1. 拋光大理石地板
@@ -407,7 +407,7 @@ export function mountGallery(rows, THREE, PointerLockControls, curation = defaul
 
         const totalMinZ = currentZ + 1.2;
         camera.position.set(0, 1.7, zoneBounds[0].entryZ);
-        camera.lookAt(-6.8, 3.1, zoneBounds[0].startZ + 7);
+        camera.lookAt(6.8, 3.1, zoneBounds[0].startZ + 8);
 
         // 7. 第一人稱控制器
         const controls = new PointerLockControls(camera, document.body);
@@ -519,7 +519,7 @@ export function mountGallery(rows, THREE, PointerLockControls, curation = defaul
         function teleportToZone(zoneIndex) {
             const zb = zoneBounds[zoneIndex];
             camera.position.set(0, 1.7, zb.entryZ);
-            if (zoneIndex === 0) camera.lookAt(-6.8, 3.1, zb.startZ + 7);
+            if (zoneIndex === 0) camera.lookAt(6.8, 3.1, zb.startZ + 8);
             else camera.lookAt(0, 2.7, (zb.startZ + zb.endZ) / 2);
             controls.lock();
         }

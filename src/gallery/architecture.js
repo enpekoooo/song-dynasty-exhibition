@@ -88,24 +88,27 @@ export function createArchitectureTools(THREE) {
   const plasterMaps = surfaceMaps({ image: plaster, repeat: new THREE.Vector2(3, 5) }, 2);
   const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe3ded4, ...plasterMaps,
     normalScale: new THREE.Vector2(.18, .18), roughness: .95 });
-  function narrativeFace(title, text, width, height, step, total, subtitle = '') {
+  function narrativeFace(title, text, width, height, step, total, subtitle = '', large = false) {
     const canvas = document.createElement('canvas');
     const scale = Math.min(2048 / width, 1024 / height);
     canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
     const c = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height, pad = Math.round(Math.min(w, h) * .075);
+    const w = canvas.width, h = canvas.height;
+    const pad = Math.round(Math.min(w, h) * (large ? .055 : .075));
     const usable = w - pad * 2;
-    c.fillStyle = '#514b42'; c.font = '500 ' + Math.round(h * .029) + 'px sans-serif';
+    c.fillStyle = '#514b42'; c.font = '500 ' + Math.round(h * (large ? .034 : .029)) + 'px sans-serif';
     c.fillText(subtitle, pad, h * .09, usable * .65);
     c.textAlign = 'right';
     c.fillText(String(step).padStart(2, '0') + ' / ' + String(total).padStart(2, '0'), w - pad, h * .09);
     c.textAlign = 'left';
-    c.fillStyle = '#292722'; c.font = 'bold ' + Math.round(h * .064) + 'px "Noto Serif TC", serif';
-    c.fillText(title, pad, h * .18, usable);
-    c.fillStyle = '#817363'; c.fillRect(pad, h * .215, Math.min(usable, h * .13), Math.max(2, h * .003));
-    const top = h * .28, bottom = h * .9;
+    c.fillStyle = '#292722'; c.font = 'bold ' + Math.round(h * (large ? .10 : .064)) + 'px "Noto Serif TC", serif';
+    c.fillText(title, pad, h * (large ? .21 : .18), usable);
+    c.fillStyle = '#817363';
+    c.fillRect(pad, h * (large ? .245 : .215), Math.min(usable, h * .13), Math.max(2, h * .003));
+    const top = h * (large ? .29 : .28), bottom = h * (large ? .91 : .9);
+    const leading = large ? 1.52 : 1.48;
     function wrap(size) {
-      c.font = size + 'px sans-serif';
+      c.font = (large ? '500 ' : '') + size + 'px sans-serif';
       const lines = []; let line = '';
       for (const ch of text || '') {
         if (ch === '\n') { lines.push(line); line = ''; continue; }
@@ -115,13 +118,22 @@ export function createArchitectureTools(THREE) {
       if (line) lines.push(line);
       return lines;
     }
-    let size = Math.max(12, Math.round(h * .042)), lines = wrap(size);
-    while (lines.length * size * 1.48 > bottom - top && size > 2) {
-      size--; lines = wrap(size);
+    // Fit the complete passage within the available wall area.
+    let low = 3, high = Math.round(h * (large ? .085 : .042)), size = low;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      if (wrap(mid).length * mid * leading <= bottom - top) { size = mid; low = mid + 1; }
+      else high = mid - 1;
     }
-    c.fillStyle = '#34312b'; c.font = size + 'px sans-serif'; c.textBaseline = 'top';
-    lines.forEach((line, i) => c.fillText(line, pad, top + i * size * 1.48));
+    const lines = wrap(size);
+    c.fillStyle = '#302c26'; c.font = (large ? '500 ' : '') + size + 'px sans-serif'; c.textBaseline = 'top';
+    lines.forEach((line, i) => c.fillText(line, pad, top + i * size * leading));
+    if (large && step < total) {
+      c.fillStyle = '#655b4e'; c.font = '500 ' + Math.round(h * .028) + 'px sans-serif';
+      c.textAlign = 'right'; c.fillText('續讀  →', w - pad, h * .95);
+    }
     const map = new THREE.CanvasTexture(canvas); map.encoding = THREE.sRGBEncoding;
+    map.anisotropy = 4;
     return new THREE.Mesh(new THREE.PlaneGeometry(width, height),
       new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
   }

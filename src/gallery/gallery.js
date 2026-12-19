@@ -14,7 +14,7 @@ export function mountGallery(rows, THREE, PointerLockControls, curation = defaul
   const exhibitsData = rows.map(row => ({
     id: row.id, title: row.title || '', creator: row.creator || '',
     year: row.creationYear || '', zone: displayZone(row.zone) || '第一展間－食器',
-    slot: row.slotOrder, desc: row.description || '', img: row.imagePath
+    slot: row.slotOrder, desc: row.description || '', img: row.imagePath, img2: row.imagePath2 || ''
   }));
 // 2. 定義三大展區主題配置
         const ZONES_CONFIG = [
@@ -483,6 +483,16 @@ export function mountGallery(rows, THREE, PointerLockControls, curation = defaul
                 const modalImg = document.getElementById('modalImg');
                 modalImg.alt = item.title || '展品影像';
                 modalImg.src = item.img;
+                const choices = document.getElementById('photoChoices');
+                choices.hidden = !item.img2;
+                choices.querySelectorAll('button').forEach((button, index) => {
+                    button.setAttribute('aria-pressed', String(index === 0));
+                    button.onclick = () => {
+                        modalImg.src = index === 0 ? item.img : item.img2;
+                        choices.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+                        document.dispatchEvent(new Event('gallery-photo-change'));
+                    };
+                });
             }
 
             const modal = document.getElementById('detailModal');

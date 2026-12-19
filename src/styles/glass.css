@@ -38,3 +38,7 @@ main > .fixed.top-0 > div, #blocker > div, #detailModal > div {
 .zoom-lens { border-color: #fff; }
 #detailModal .zoom-stage img { filter: none; }
 .song-landscape { opacity: .8; border-radius: 12px; }
+
+.photo-choices:not([hidden]) { display: flex; gap: .5rem; justify-content: center; }
+.photo-choices button { padding: .35rem .75rem; border-radius: .5rem; }
+.photo-choices button[aria-pressed="false"] { background: #d8e1eb !important; color: #26303b !important; }

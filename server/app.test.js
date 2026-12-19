@@ -26,11 +26,14 @@ test('original SQLite data and exhibit CRUD with image upload', async () => {
       slotOrder: '2', description: '測試解說'
     })) form.append(key, value);
     form.append('imageFile', new Blob([png], { type: 'image/png' }), 'test.png');
+    form.append('imageFile2', new Blob([png], { type: 'image/png' }), 'second.png');
     const created = await fetch(base + '/api/exhibits', { method: 'POST', body: form });
     assert.equal(created.status, 201);
     const item = await created.json();
     assert.equal(item.creator, '');
     assert.match(item.imagePath, /^\/uploads\//);
+    assert.match(item.imagePath2, /^\/uploads\//);
+    assert.deepEqual(Buffer.from(await (await fetch(base + item.imagePath2)).arrayBuffer()), png);
     assert.deepEqual(Buffer.from(await (await fetch(base + item.imagePath)).arrayBuffer()), png);
     const edit = new FormData();
     for (const key of ['title','creator','creationYear','zone','slotOrder','description']) edit.append(key, String(item[key]));
@@ -40,6 +43,10 @@ test('original SQLite data and exhibit CRUD with image upload', async () => {
     const result = await updated.json();
     assert.equal(result.title, '已修改');
     assert.equal(result.imagePath, item.imagePath);
+    assert.equal(result.imagePath2, item.imagePath2);
+    edit.append('clearImage2', 'true');
+    const cleared = await (await fetch(base + '/api/exhibits/' + item.id, { method: 'PUT', body: edit })).json();
+    assert.equal(cleared.imagePath2, '');
     assert.equal((await fetch(base + '/api/exhibits/' + item.id, { method: 'DELETE' })).status, 204);
     assert.equal((await fetch(base + '/api/exhibits/' + item.id)).status, 404);
     assert.deepEqual(await (await fetch(base + '/api/exhibits')).json(), original);

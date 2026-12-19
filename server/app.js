@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { defaultCuration } from '../src/curation.js';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const columns = 'id, title, creator, creation_year AS creationYear, zone, slot_order AS slotOrder, description, image_path AS imagePath';
+const columns = 'id, title, creator, creation_year AS creationYear, zone, slot_order AS slotOrder, description, image_path AS imagePath, image_path_2 AS imagePath2';
 const zones = ['第一展區－起源與脈絡', '第二展區－工藝與技法', '第三展區－當代對話'];
 zones.push('第一展間－食器', '第二展間－酒器', '第三展間－茶器');
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 8 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 2, fields: 8 } });
 
 function imageExtension(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return '.jpg';
@@ -41,10 +41,12 @@ export function createApp({ dbPath, uploadDir, production = false, adminPassword
     CREATE TABLE IF NOT EXISTS curation_settings (
       id integer primary key CHECK (id = 1), content TEXT NOT NULL
     );`);
+  if (!db.prepare('PRAGMA table_info(exhibits)').all().some(column => column.name === 'image_path_2'))
+    db.exec('ALTER TABLE exhibits ADD COLUMN image_path_2 TEXT');
   const all = db.prepare(`SELECT ${columns} FROM exhibits ORDER BY zone, slot_order, id`);
   const one = db.prepare(`SELECT ${columns} FROM exhibits WHERE id = ?`);
-  const insert = db.prepare('INSERT INTO exhibits (title, creator, creation_year, zone, slot_order, description, image_path) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  const update = db.prepare('UPDATE exhibits SET title=?, creator=?, creation_year=?, zone=?, slot_order=?, description=?, image_path=? WHERE id=?');
+  const insert = db.prepare('INSERT INTO exhibits (title, creator, creation_year, zone, slot_order, description, image_path, image_path_2) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const update = db.prepare('UPDATE exhibits SET title=?, creator=?, creation_year=?, zone=?, slot_order=?, description=?, image_path=?, image_path_2=? WHERE id=?');
   const remove = db.prepare('DELETE FROM exhibits WHERE id=?');
   const app = express();
   app.disable('x-powered-by');
@@ -112,29 +114,36 @@ export function createApp({ dbPath, uploadDir, production = false, adminPassword
       return res.status(400).json({ error: '請填寫名稱、展區及 1–50 的展位編號' });
     }
     let imagePath = existing?.imagePath || '';
-    let savedPath;
-    if (req.file) {
-      const extension = imageExtension(req.file.buffer);
-      if (!extension) return res.status(400).json({ error: '圖片格式須為 JPG、PNG、WebP 或 GIF' });
-      const name = randomUUID() + extension;
-      savedPath = path.join(uploadDir, name);
-      writeFileSync(savedPath, req.file.buffer, { flag: 'wx' });
-      imagePath = '/uploads/' + name;
-    }
-    if (!imagePath) return res.status(400).json({ error: '新增展品時請上傳圖片' });
+    let imagePath2 = req.body?.clearImage2 === 'true' ? '' : existing?.imagePath2 || '';
+    const files = req.files || {};
+    const incoming = [files.imageFile?.[0], files.imageFile2?.[0]];
+    const extensions = incoming.map(file => file ? imageExtension(file.buffer) : null);
+    if (incoming.some((file, i) => file && !extensions[i]))
+      return res.status(400).json({ error: '圖片格式須為 JPG、PNG、WebP 或 GIF' });
+    if (!imagePath && !incoming[0]) return res.status(400).json({ error: '新增展品時請上傳第一張圖片' });
+    const savedPaths = [];
     try {
-      const values = [title, creator, creationYear, zone, slot, description, imagePath];
+      incoming.forEach((file, i) => {
+        if (!file) return;
+        const name = randomUUID() + extensions[i];
+        const destination = path.join(uploadDir, name);
+        writeFileSync(destination, file.buffer, { flag: 'wx' });
+        savedPaths.push(destination);
+        if (i === 0) imagePath = '/uploads/' + name;
+        else imagePath2 = '/uploads/' + name;
+      });
+      const values = [title, creator, creationYear, zone, slot, description, imagePath, imagePath2];
       let resultId = id;
       if (editing) update.run(...values, id);
       else resultId = Number(insert.run(...values).lastInsertRowid);
       return res.status(editing ? 200 : 201).json(one.get(resultId));
     } catch (error) {
-      if (savedPath && existsSync(savedPath)) unlinkSync(savedPath);
+      for (const savedPath of savedPaths) if (existsSync(savedPath)) unlinkSync(savedPath);
       throw error;
     }
   }
-  app.post('/api/exhibits', upload.single('imageFile'), (req, res) => save(req, res, false));
-  app.put('/api/exhibits/:id', upload.single('imageFile'), (req, res) => save(req, res, true));
+  app.post('/api/exhibits', upload.fields([{ name: 'imageFile', maxCount: 1 }, { name: 'imageFile2', maxCount: 1 }]), (req, res) => save(req, res, false));
+  app.put('/api/exhibits/:id', upload.fields([{ name: 'imageFile', maxCount: 1 }, { name: 'imageFile2', maxCount: 1 }]), (req, res) => save(req, res, true));
   app.delete('/api/exhibits/:id', (req, res) => {
     if (!/^\d+$/.test(req.params.id) || !remove.run(Number(req.params.id)).changes)
       return res.status(404).json({ error: '找不到展品' });
@@ -148,7 +157,7 @@ export function createApp({ dbPath, uploadDir, production = false, adminPassword
   }
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API 路由不存在' }));
   app.use((error, _req, res, _next) => {
-    if (error instanceof multer.MulterError) return res.status(400).json({ error: '上傳失敗，圖片上限為 10 MB' });
+    if (error instanceof multer.MulterError) return res.status(400).json({ error: '上傳失敗，每個展位最多兩張，每張上限為 20 MB' });
     console.error(error);
     res.status(500).json({ error: '伺服器處理失敗' });
   });

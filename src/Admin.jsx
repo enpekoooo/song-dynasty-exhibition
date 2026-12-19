@@ -18,6 +18,8 @@ export default function Admin() {
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState(null);
   const [file, setFile] = useState(null);
+  const [file2, setFile2] = useState(null);
+  const [clearImage2, setClearImage2] = useState(false);
   const [fileKey, setFileKey] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export default function Admin() {
   const refresh = async () => setItems(await request('/api/exhibits'));
   useEffect(() => { refresh().catch(error => setMessage(error.message)); }, []);
   function reset() {
-    setEditing(null); setForm(blank()); setFile(null); setFileKey(key => key + 1);
+    setEditing(null); setForm(blank()); setFile(null); setFile2(null); setClearImage2(false); setFileKey(key => key + 1);
   }
   function edit(item) {
     setEditing(item.id);
@@ -38,7 +40,10 @@ export default function Admin() {
     try {
       const data = new FormData();
       for (const key of Object.keys(blank())) data.append(key, form[key] ?? '');
+      if ([file, file2].some(f => f && f.size > 20 * 1024 * 1024)) throw new Error('每張圖片上限為 20 MB');
       if (file) data.append('imageFile', file);
+      if (file2) data.append('imageFile2', file2);
+      if (clearImage2 && !file2) data.append('clearImage2', 'true');
       await request(editing ? '/api/exhibits/' + editing : '/api/exhibits', {
         method: editing ? 'PUT' : 'POST', body: data
       });
@@ -77,9 +82,13 @@ export default function Admin() {
             {zones.map(zone => <option key={zone}>{zone}</option>)}
           </select></label>
           <label>展位編號<input name="slotOrder" type="number" min="1" max="50" required value={form.slotOrder ?? 1} onChange={change} /></label>
-          <label>展品圖片 {editing && '（留空保留原圖）'}
+          <label>第一張圖片（主圖，每張上限 20 MB） {editing && '（留空保留原圖）'}
             <input key={fileKey} type="file" accept="image/jpeg,image/png,image/webp,image/gif" required={!editing} onChange={e => setFile(e.target.files[0] || null)} />
           </label>
+          <label>第二張圖片（選填，每張上限 20 MB）
+            <input key={'second-' + fileKey} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => setFile2(e.target.files[0] || null)} />
+          </label>
+          {editing && form.imagePath2 && <label><span><input type="checkbox" checked={clearImage2} onChange={e => setClearImage2(e.target.checked)} /> 移除原有第二張圖片</span></label>}
           <label>展品解說<textarea name="description" rows="7" value={form.description || ''} onChange={change} /></label>
           <button disabled={busy} type="submit">{editing ? '儲存修改' : '新增並上架'}</button>
           {editing && <button type="button" className="secondary" onClick={reset}>取消修改</button>}

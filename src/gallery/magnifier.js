@@ -63,6 +63,7 @@ export function mountMagnifier() {
   const observer = new ResizeObserver(draw);
   observer.observe(img);
   listen(window, 'resize', draw);
+  listen(document, 'gallery-photo-change', () => { point = { x: .5, y: .5 }; setEnabled(false); });
   listen(document, 'gallery-detail-open', () => { point = { x: .5, y: .5 }; setEnabled(false); });
   draw();
   return () => { controller.abort(); observer.disconnect(); };

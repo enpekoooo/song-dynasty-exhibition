@@ -43,6 +43,10 @@ export default memo(function GalleryShell({ actions, rows }) {
                         <img id="modalImg" alt="展品影像" />
                         <span id="zoomLens" className="zoom-lens" hidden aria-hidden="true"></span>
                     </div>
+                    <div id="photoChoices" className="photo-choices" hidden aria-label="選擇展品照片">
+                      <button type="button" aria-pressed="true">照片 1</button>
+                      <button type="button" aria-pressed="false">照片 2</button>
+                    </div>
                     <div className="zoom-tools">
                         <button id="zoomToggle" type="button" aria-pressed="false">開啟放大鏡</button>
                         <label htmlFor="zoomLevel">倍率 <span id="zoomValue">2.0×</span></label>
